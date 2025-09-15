@@ -11,8 +11,9 @@
 #' either \code{mu} (base rate of the Hawkes process) or \code{background_parameters}
 #' (parameter(s) for the assumed non-homogeneous background function;
 #' could be a list of multiple values). May also contain \code{marks} (a vector of numerical marks).
+#' @param type One of \code{c("fitted", "data", "both")}, default \code{"fitted"}.
 #' @return \code{\link{show_hawkes}} returns a \code{gtable} object
-#' with \code{geom_line} and \code{geom_histogram} values.
+#' with \code{geom_line} and/or \code{geom_histogram} values.
 #' @examples 
 #' data(retweets_niwa, package = "stelfi")
 #' times <- unique(sort(as.numeric(difftime(retweets_niwa, min(retweets_niwa),units = "mins"))))
@@ -21,7 +22,11 @@
 #' fit <- fit_hawkes(times = times, parameters = params)
 #' show_hawkes(fit)
 #' @export
-show_hawkes <-  function(obj) {
+show_hawkes <-  function(obj, type = c("fitted", "data", "both")) {
+    type <- type[1]
+    if(!type %in% c("fitted", "data", "both")){
+        stop("`type` should be one of `fitted`, `data`, `both`" )
+    }
     if (!"times" %in% names(obj)) {
         times <- obj$env$data$times
         marks <- obj$env$data$marks
@@ -30,6 +35,7 @@ show_hawkes <-  function(obj) {
             alpha <- pars[1,1]
             beta <- pars[2,1]
             background_parameters = obj$background_parameters
+            mu <- obj$background
         } else {
             mu <- pars[1,1]
             alpha <- pars[2,1]
@@ -70,8 +76,62 @@ show_hawkes <-  function(obj) {
     hist <-  ggplot2::ggplot(data = data,  ggplot2::aes(x = .data$times)) +
         ggplot2::geom_histogram() +  ggplot2::theme_minimal() +
         ggplot2::xlab("times") +  ggplot2::ylab("Number of events")
-    gridExtra::grid.arrange(line, hist, ncol = 1)
+    if(type == "fitted"){
+        line
+    }else{
+        if(type == "data"){
+            hist
+        }else{
+            gridExtra::grid.arrange(line, hist, ncol = 1)
+        }
+    }
 }
+#' Multivariate Hawkes fitted model plot
+#'
+#' @inheritParams show_hawkes
+#' @export
+show_multivariate_hawkes <- function(obj, type = c("fitted", "data", "both")){
+     type <- type[1]
+     if(!type %in% c("fitted", "data", "both")){
+        stop("`type` should be one of `fitted`, `data`, `both`" )
+    }
+    times <- obj$env$data$times
+    stream <-  obj$env$data$stream
+    n_stream <- length(table(stream))
+    pars <- get_coefs(obj)[, 1]
+    n <- length(times)
+    n_pars <- length(pars)
+    max <- max(times)
+    p <- seq(0, max, length.out = 500)
+    lam.p <- multi_hawkes_intensity(times = times,
+                                             alpha = matrix(pars[(n_stream + 1):(n_pars - n_stream)],
+                                                            nrow = n_stream, byrow = TRUE),
+                                             mu = pars[1:n_stream],
+                                             beta = tail(pars, n_stream),
+                                             p = p, stream = stream)
+    dat <- data.frame(x = rep(p, times = n_stream),
+                      lam = unlist(lam.p),
+                      stream = rep(names(table(stream)), each = length(p)))
+
+    line <- ggplot2::ggplot(dat, ggplot2::aes(x = .data$x, y = .data$lam, col = .data$stream, group = .data$stream)) +
+        ggplot2::geom_line() +
+        ggplot2::xlab("") +
+        ggplot2::ylab(expression(lambda(t))) +  ggplot2::theme_minimal()
+    data <- data.frame(times = times, stream = stream)
+    hist <- ggplot2::ggplot(data = data,  ggplot2::aes(x = .data$times, fill = .data$stream)) +
+        ggplot2::geom_histogram() + ggplot2::facet_wrap(~.data$stream, ncol = 1) +  ggplot2::theme_minimal() +
+        ggplot2::xlab("times") +  ggplot2::ylab("Number of events")
+     if(type == "fitted"){
+        line
+    }else{
+        if(type == "data"){
+            hist
+        }else{
+            gridExtra::grid.arrange(line, hist, ncol = 1)
+        }
+    }
+}
+
 #' Compensator and other goodness-of-fit metrics for a Hawkes process
 #'
 #' Plots a number of goodness-of-fit plots for a fitted
@@ -79,11 +139,12 @@ show_hawkes <-  function(obj) {
 #' events, 2) a histogram of transformed interarrival times, 3) a Q-Q plot of 
 #' transformed interarrival times, and 4) the CDF of consecutive interarrival 
 #' times, In addition, results of a Kolmogorov-Smirnov and
-#' Ljung-Box hypothesis test for the interarrival times are printed.
+#' Ljung-Box hypothesis test for the compensator differences are printed.
 #' 
-#' @param background_integral Function, as defined in \code{\link{fit_hawkes_cbf}}.
 #' @param plot Logical, whether to plot  goodness-of-fit plots. Default \code{TRUE}.
 #' @param return_values Logical, whether to return GOF values. Default \code{FALSE}.
+#' @param tests Logical, whether to print the results of a Kolmogorov-Smirnov and
+#' Ljung-Box hypothesis test on the compensator differences.  Default \code{TRUE}.
 #' @return \code{\link{show_hawkes_GOF}} returns no value unless \code{return_values = TRUE},
 #' in this case a list of interarrival times is returned.
 #' @examples 
@@ -95,8 +156,8 @@ show_hawkes <-  function(obj) {
 #' show_hawkes_GOF(fit)
 #' @export
 #' @rdname show_hawkes
-show_hawkes_GOF <-  function(obj, background_integral = NULL, plot = TRUE, return_values = FALSE) {
-  
+show_hawkes_GOF <-  function(obj, plot = TRUE, return_values = FALSE,
+                             tests = TRUE) {
     ## Retrieve values of mu (or the cbf), alpha and beta
     if (!"times" %in% names(obj)) {
         times <- obj$env$data$times
@@ -106,7 +167,7 @@ show_hawkes_GOF <-  function(obj, background_integral = NULL, plot = TRUE, retur
             alpha <- pars[1,1]
             beta <- pars[2,1]
             background_parameters <- obj$background_parameters
-            mu <- background_integral
+            mu <-obj$background_integral
         } else {
             mu <- pars[1,1]
             alpha <- pars[2,1]
@@ -122,9 +183,9 @@ show_hawkes_GOF <-  function(obj, background_integral = NULL, plot = TRUE, retur
         pars <- obj$params
         alpha <- pars[["alpha"]]
         beta <- pars[["beta"]]
-        if ("background_parameters" %in% names(pars)) {
+        if ("background_parameters" %in% names(obj)) {
             background_parameters <- pars$background_parameters
-            mu <- background_integral
+            mu <- obj$background_integral
         } else {
             mu <- pars[["mu"]]
         }  
@@ -149,12 +210,12 @@ show_hawkes_GOF <-  function(obj, background_integral = NULL, plot = TRUE, retur
         compensator <- compensator - mu(background_parameters,0) ## Subtract integral at zero
     }
     interarrivals <- compensator[2:length(compensator)] - compensator[1:(length(compensator)-1)]
-    
-    ## Kolmogorov-Smirnov Test
-    print(stats::ks.test(interarrivals, "pexp"))
-    ## Ljung-Box Test
-    print(stats::Box.test(interarrivals, type = "Ljung"))
-    
+    if(tests){
+        ## Kolmogorov-Smirnov Test
+        print(stats::ks.test(interarrivals, "pexp"))
+        ## Ljung-Box Test
+        print(stats::Box.test(interarrivals, type = "Ljung"))
+    }
     if (plot) {
         ## Plot of compensator versus observed events
         data <- data.frame(xs = times, observed = 1:length(times), compensator = compensator)
@@ -205,7 +266,7 @@ show_hawkes_GOF <-  function(obj, background_integral = NULL, plot = TRUE, retur
         gridExtra::grid.arrange(lineplot, qqplot, hist, scatter, ncol = 2)
     }
     if(return_values) {
-        return(list(interarrivals = interarrivals))
+        return(list(compensator_differences = interarrivals))
     }
 }
 #' Plot the estimated random field(s) of a fitted LGCP

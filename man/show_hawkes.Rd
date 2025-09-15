@@ -5,14 +5,9 @@
 \alias{show_hawkes_GOF}
 \title{Plot Hawkes intensity}
 \usage{
-show_hawkes(obj)
+show_hawkes(obj, type = c("fitted", "data", "both"))
 
-show_hawkes_GOF(
-  obj,
-  background_integral = NULL,
-  plot = TRUE,
-  return_values = FALSE
-)
+show_hawkes_GOF(obj, plot = TRUE, return_values = FALSE, tests = TRUE)
 }
 \arguments{
 \item{obj}{Either object returned by \code{\link{fit_hawkes}}/\code{\link{fit_hawkes_cbf}} 
@@ -24,15 +19,18 @@ either \code{mu} (base rate of the Hawkes process) or \code{background_parameter
 (parameter(s) for the assumed non-homogeneous background function;
 could be a list of multiple values). May also contain \code{marks} (a vector of numerical marks).}
 
-\item{background_integral}{Function, as defined in \code{\link{fit_hawkes_cbf}}.}
+\item{type}{One of \code{c("fitted", "data", "both")}, default \code{"fitted"}.}
 
 \item{plot}{Logical, whether to plot  goodness-of-fit plots. Default \code{TRUE}.}
 
 \item{return_values}{Logical, whether to return GOF values. Default \code{FALSE}.}
+
+\item{tests}{Logical, whether to print the results of a Kolmogorov-Smirnov and
+Ljung-Box hypothesis test on the compensator differences.  Default \code{TRUE}.}
 }
 \value{
 \code{\link{show_hawkes}} returns a \code{gtable} object
-with \code{geom_line} and \code{geom_histogram} values.
+with \code{geom_line} and/or \code{geom_histogram} values.
 
 \code{\link{show_hawkes_GOF}} returns no value unless \code{return_values = TRUE},
 in this case a list of interarrival times is returned.
@@ -46,7 +44,7 @@ Hawkes process. Includes 1) a comparison of the  compensator and observed
 events, 2) a histogram of transformed interarrival times, 3) a Q-Q plot of 
 transformed interarrival times, and 4) the CDF of consecutive interarrival 
 times, In addition, results of a Kolmogorov-Smirnov and
-Ljung-Box hypothesis test for the interarrival times are printed.
+Ljung-Box hypothesis test for the compensator differences are printed.
 }
 \examples{
 data(retweets_niwa, package = "stelfi")
