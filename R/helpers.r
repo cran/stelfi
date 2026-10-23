@@ -100,6 +100,13 @@ get_coefs <- function(obj) {
             row.names(table)[j + 2] <- paste("BP", j)
         }
     }
+    ## The code below is for fit_mhawkes()
+    ## as matricies returned in column-major order
+    if(obj$env$data$model_type == "multi_hawkes") {
+        num_stream <- length(table(obj$env$data$stream))
+        num  <- c(seq_len(num_stream), as.vector(outer(1:num_stream, 1:num_stream, paste0)), seq_len(num_stream))
+        rownames(table) <- paste0(rownames(table), "_", num)
+    }
     return(table)
 }
 

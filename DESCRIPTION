@@ -2,15 +2,15 @@ Package: stelfi
 Type: Package
 Title: Hawkes and Log-Gaussian Cox Point Processes Using Template Model
         Builder
-Version: 1.0.2
-Date: 2025-09-15
+Version: 1.0.3
+Date: 2026-10-23
 Authors@R: 
   c(person(given = "Charlotte M.",
            family = "Jones-Todd",
            role = c("aut", "cre", "cph"),
-           email = "c.jonestodd@auckland.ac.nz",
+           email = "cmjt@st-andrews.ac.uk",
            comment = c(ORCID = "0000-0003-1201-2781",
-	   "Charlotte Jones-Todd wrote and continued developmend of the main code.")),
+	   "Charlotte Jones-Todd wrote and continues development of the main code.")),
     person(given  = "Alec",
            family = "van Helsdingen",
            role = "aut",
@@ -46,10 +46,10 @@ Suggests: testthat (>= 3.1.10), rmarkdown, parallel, spatstat.utils,
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 NeedsCompilation: yes
-Packaged: 2025-09-15 01:58:37 UTC; cjon911
+Packaged: 2026-10-23 09:09:11 UTC; cmjt
 Author: Charlotte M. Jones-Todd [aut, cre, cph] (ORCID:
     <https://orcid.org/0000-0003-1201-2781>, Charlotte Jones-Todd wrote
-    and continued developmend of the main code.),
+    and continues development of the main code.),
   Alec van Helsdingen [aut] (Alec van Helsdingen wrote the Hawkes
     templates and extended self-exciting TMB templates),
   Xiangjie Xue [ctb] (Xiangjie Xue worked the early spatio-temporal
@@ -58,6 +58,6 @@ Author: Charlotte M. Jones-Todd [aut, cre, cph] (ORCID:
     self-exciting TMB templates),
   Marsden Fund 3723517 [fnd],
   Asian Office of Aerospace Research & Development FA2386-21-1-4028 [fnd]
-Maintainer: Charlotte M. Jones-Todd <c.jonestodd@auckland.ac.nz>
+Maintainer: Charlotte M. Jones-Todd <cmjt@st-andrews.ac.uk>
 Repository: CRAN
-Date/Publication: 2025-09-15 12:10:02 UTC
+Date/Publication: 2026-10-23 12:20:02 UTC
